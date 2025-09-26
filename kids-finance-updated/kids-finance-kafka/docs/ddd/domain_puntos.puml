@@ -1,0 +1,38 @@
+@startuml
+!theme plain
+
+title Domain Model – MS Puntos
+
+entity "Cuenta" as Cuenta {
+  * cuentaId : UUID
+  --
+  saldo : Puntos
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+valueObject "Puntos" as Puntos {
+  value : int
+}
+
+Cuenta -- Puntos
+
+aggregate "Cuenta" as Agg {
+  Cuenta
+  Puntos
+}
+
+repository "SaldoRepository" {
+  + obtenerSaldo(cuentaId) : Puntos
+  + sumarPuntos(cuentaId, puntos) : Puntos
+  + canjearPuntos(cuentaId, costo) : Puntos?
+}
+
+service "GestorDePuntos" {
+  + handle(TareaCompletada)
+  + handle(CanjeRealizado)
+}
+
+note right of repository::"Se implementa mediante la tabla 'saldos' en PostgreSQL"
+
+@enduml

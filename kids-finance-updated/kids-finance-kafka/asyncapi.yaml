@@ -1,0 +1,59 @@
+asyncapi: '2.6.0'
+info:
+  title: Kids Finance Events
+  version: '1.0.0'
+  description: Eventos de la app de metas, tareas, recompensas y emociones.
+defaultContentType: application/json
+
+servers:
+  local:
+    url: localhost:29092
+    protocol: kafka
+
+channels:
+  tareas.completadas:
+    description: Emite cuando una tarea se verifica.
+    publish:
+      summary: MS-Tareas publica
+      message:
+        name: TareaCompletada
+        payload:
+          type: object
+          required: [tareaId, cuentaId, puntos, fecha]
+          properties:
+            tareaId: { type: string, format: uuid }
+            cuentaId:{ type: string, format: uuid }
+            puntos:  { type: integer, minimum: 0 }
+            fecha:   { type: string, format: date-time }
+
+  canjes.realizados:
+    description: Emite cuando se canjea una recompensa.
+    publish:
+      summary: MS-Puntos publica
+      message:
+        name: CanjeRealizado
+        payload:
+          type: object
+          required: [canjeId, cuentaId, recompensaId, costo, fecha]
+          properties:
+            canjeId:      { type: string, format: uuid }
+            cuentaId:     { type: string, format: uuid }
+            recompensaId: { type: string, format: uuid }
+            costo:        { type: integer, minimum: 1 }
+            fecha:        { type: string, format: date-time }
+
+  emociones.registradas:
+    description: Registro de cómo se sintió el niño en una tarea.
+    publish:
+      summary: MS-Emociones publica
+      message:
+        name: EmocionRegistrada
+        payload:
+          type: object
+          required: [registroId, tareaId, escala, fecha]
+          properties:
+            registroId: { type: string, format: uuid }
+            tareaId:    { type: string, format: uuid }
+            escala:     { type: integer, minimum: 1, maximum: 5 }
+            nota:       { type: string }
+            fecha:      { type: string, format: date-time }

@@ -1,0 +1,144 @@
+version: "3.8"
+
+services:
+  # -------------------------------------------------------------------------
+  # Messaging layer
+  # -------------------------------------------------------------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: kids-finance-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kids-finance-kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # Internal and external listeners.  The INTERNAL listener is used by
+      # other containers; EXTERNAL is exposed on the host for local testing.
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:39092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:39092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+      - "39092:39092"
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kids-finance-kafka-ui
+    depends_on:
+      - kafka
+    environment:
+      KAFKA_CLUSTERS_0_NAME: kids-finance
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      - "8090:8080"
+
+  # -------------------------------------------------------------------------
+  # Databases
+  # -------------------------------------------------------------------------
+  postgres:
+    image: postgres:15
+    container_name: kids-finance-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: miapp
+      POSTGRES_USER: miusuario
+      POSTGRES_PASSWORD: MiClaveFuerte_123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  mongo:
+    image: mongo:6
+    container_name: kids-finance-mongo
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+
+  # -------------------------------------------------------------------------
+  # Helper service to create Kafka topics on startup
+  # -------------------------------------------------------------------------
+  init-topics:
+    image: python:3.11-slim
+    container_name: kids-finance-init-topics
+    depends_on:
+      - kafka
+    volumes:
+      - ./app:/app:ro
+    entrypoint: ["python", "/app/create_topics.py"]
+
+  # -------------------------------------------------------------------------
+  # Application services
+  # -------------------------------------------------------------------------
+  api-gateway:
+    build:
+      context: ./services/api_gateway
+    container_name: kids-finance-api-gateway
+    depends_on:
+      - kafka
+      - postgres
+      - mongo
+      - init-topics
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: miapp
+      PGUSER: miusuario
+      PGPASSWORD: MiClaveFuerte_123
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: miapp
+    ports:
+      - "8000:8000"
+
+  ms-puntos:
+    build:
+      context: ./services/ms_puntos
+    container_name: kids-finance-ms-puntos
+    depends_on:
+      - kafka
+      - postgres
+      - init-topics
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: miapp
+      PGUSER: miusuario
+      PGPASSWORD: MiClaveFuerte_123
+    ports:
+      - "8001:8000"
+
+  ms-emociones:
+    build:
+      context: ./services/ms_emociones
+    container_name: kids-finance-ms-emociones
+    depends_on:
+      - kafka
+      - mongo
+      - init-topics
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: miapp
+    ports:
+      - "8002:8000"
+
+volumes:
+  postgres_data:
+  mongo_data:

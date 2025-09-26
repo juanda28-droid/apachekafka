@@ -1,0 +1,42 @@
+@startuml
+' Context Map for Kids Finance microservices
+!theme plain
+
+title Context Map – Kids Finance
+
+rectangle "API Gateway" as Gateway {
+  [POST /tareas/completadas] --> "tareas.completadas"
+  [POST /canjes/realizados]  --> "canjes.realizados"
+  [POST /emociones/registradas] --> "emociones.registradas"
+}
+
+rectangle "MS Puntos" as Puntos {
+  "tareas.completadas" --> [Actualizar saldo]
+  "canjes.realizados" --> [Intenta canjear]
+  [Consulta saldo] --> PostgreSQL
+}
+
+rectangle "MS Emociones" as Emociones {
+  "emociones.registradas" --> [Insertar emoción]
+  [Consulta emociones] --> MongoDB
+}
+
+queue "tareas.completadas" as Topic1
+queue "canjes.realizados" as Topic2
+queue "emociones.registradas" as Topic3
+
+database "PostgreSQL" as PG
+database "MongoDB" as MG
+
+Gateway --> Topic1
+Gateway --> Topic2
+Gateway --> Topic3
+
+Topic1 --> Puntos
+Topic2 --> Puntos
+Topic3 --> Emociones
+
+Puntos --> PG
+Emociones --> MG
+
+@enduml

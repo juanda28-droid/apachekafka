@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+
+title Domain Model – MS Emociones
+
+entity "Emocion" as Emocion {
+  * registroId : UUID
+  * tareaId : UUID
+  --
+  escala : int (1..5)
+  nota : string
+  fecha : datetime
+}
+
+aggregate "Emociones" as Agg {
+  Emocion
+}
+
+repository "EmocionesRepository" {
+  + listarPorTarea(tareaId) : List<Emocion>
+  + guardar(Emocion) : void
+}
+
+service "GestorDeEmociones" {
+  + handle(EmocionRegistrada)
+}
+
+note right of repository::"Se implementa mediante la colección 'emociones' en MongoDB"
+
+@enduml
